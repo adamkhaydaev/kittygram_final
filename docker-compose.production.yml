@@ -1,36 +1,45 @@
 services:
   db:
     image: postgres:13
+    restart: unless-stopped
     env_file: .env
     volumes:
       - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
   backend:
     image: ${DOCKER_USERNAME}/kittygram_backend:latest
+    restart: unless-stopped
     env_file: .env
     volumes:
-      - backend_static:/app/static
+      - static:/app/static
       - media:/app/media
     depends_on:
-      - db
+      db:
+        condition: service_healthy
   frontend:
     image: ${DOCKER_USERNAME}/kittygram_frontend:latest
     volumes:
-      - frontend_static:/static
+      - static:/static
     command: cp -r /app/build/. /static/
   gateway:
     image: ${DOCKER_USERNAME}/kittygram_gateway:latest
+    restart: unless-stopped
     ports:
-      - "80:80"
+      - "127.0.0.1:9000:80"
     volumes:
-      - frontend_static:/static
-      - backend_static:/backend_static
-      - media:/media
+      - static:/static:ro
+      - media:/media:ro
     depends_on:
-      - backend
-      - frontend
+      backend:
+        condition: service_started
+      frontend:
+        condition: service_completed_successfully
 
 volumes:
   pg_data:
-  frontend_static:
-  backend_static:
+  static:
   media:
