@@ -112,4 +112,8 @@ jobs:
         with:
           to: ${{ secrets.TELEGRAM_TO }}
           token: ${{ secrets.TELEGRAM_TOKEN }}
-          message: Kittygram успешно развёрнут.
+          message: |
+            Kittygram успешно развёрнут.
+            Автор: ${{ github.actor }}
+            Коммит: https://github.com/${{ github.repository }}/commit/${{ github.sha }}
+
